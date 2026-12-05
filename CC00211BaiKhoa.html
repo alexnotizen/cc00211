@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 11 - BÀI KHÓA</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(900px,96vw); padding:20px 0 30px}
+h1{text-align:center;margin:0 0 6px;font-size:32px}
+.subtitle{text-align:center;color:#666;margin-bottom:14px;font-size:18px}
+.progress{text-align:center;font-size:18px;color:#666;margin-bottom:12px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:562.5px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:space-between;
+  padding:32px 36px; border:1px solid #e6eaf0; overflow:hidden;
+}
+.back{transform:rotateY(180deg)}
+
+.card-content {
+  flex: 1;
+  overflow-y: auto;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  padding-right: 8px;
+}
+
+.context-title {
+  font-weight: bold;
+  margin-bottom: 20px;
+  font-size: 22px;
+  color: #2c3e50;
+  line-height: 1.5;
+  border-bottom: 2px solid #edf2f7;
+  padding-bottom: 12px;
+}
+.dialogue-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dialogue-table td {
+  vertical-align: top;
+  padding: 10px 0;
+}
+.speaker-col {
+  width: 140px;
+  color: #000000;
+  font-weight: bold;
+  font-size: 24px;
+  white-space: nowrap;
+}
+.speaker-col-front {
+  width: 140px;
+  color: #718096;
+  font-weight: bold;
+  font-size: 40.5px;
+  white-space: nowrap;
+}
+.speech-col {
+  color: #e53e3e;
+  font-weight: bold;
+  font-size: 40.5px;
+  line-height: 1.5;
+}
+.speech-col-back {
+  color: #e53e3e;
+  font-weight: bold;
+  font-size: 27px;
+  line-height: 1.5;
+}
+.pinyin-block {
+  color: #718096;
+  font-weight: bold;
+  font-size: 22px;
+  margin-top: 4px;
+  margin-bottom: 4px;
+  display: block;
+}
+.meaning-text {
+  font-size: 21px;
+  color: #4b5563;
+  font-weight: normal;
+  margin-top: 4px;
+}
+
+.controls{display:flex;gap:16px;justify-content:center;margin-top:22px}
+button{
+  border:0;border-radius:14px;padding:16px 26px;font-size:20px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+.extra{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.shuffle{background:#e9f8ef}
+
+@media(max-width:600px){
+ .app{padding-top:16px}.card{height:585px}
+ .face{padding:22px 20px}
+ .context-title{font-size:18px; margin-bottom:14px}
+ .speaker-col{width:100px; font-size:18px}
+ .speaker-col-front{width:100px; font-size:30px}
+ .speech-col{font-size:30px}
+ .speech-col-back{font-size:20px}
+ .pinyin-block{font-size:17px;}
+ .meaning-text{font-size:16px}
+ .controls button{padding:12px 16px; font-size:16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 11 - BÀI KHÓA</h1>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="card-content" id="frontContent"></div>
+      </div>
+      <div class="face back">
+        <div class="card-content" id="backContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+  <div class="extra">
+    <button class="shuffle" onclick="event.stopPropagation();shuffleCards()">🔀 Trộn thẻ</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  {
+    "frontContext": "BÀI KHÓA 1: Bàn về kế hoạch du lịch",
+    "frontLines": [
+      { "speaker": "馬丁:", "speech": "我來台灣以後，沒離開過台北，所以想到其他地方去看看。" },
+      { "speaker": "如玉:", "speech": "假期快到了，你可以計畫一下啊！" },
+      { "speaker": "馬丁:", "speech": "你們去過很多地方，可不可以告訴我，哪裡一定要去看看呢？" },
+      { "speaker": "美玲:", "speech": "如果你喜歡海邊和游泳，可以到墾丁去，那裡有各種水上活動。" },
+      { "speaker": "如玉:", "speech": "上次我朋友來，去綠島玩了三天，她說風景很美，而且海邊有個溫泉，非常特別。" },
+      { "speaker": "美玲:", "speech": "綠島我去過兩次。如果時間夠，我建議你去看看。" },
+      { "speaker": "如玉:", "speech": "夏天去綠島的人很多，船票常常買不到，你可以考慮去墾丁，交通比較方便。" },
+      { "speaker": "美玲:", "speech": "墾丁也不錯。你回來的時候，可以順便去台中玩，台中附近也有很多有名的風景區。" },
+      { "speaker": "馬丁:", "speech": "噢！我聽說有個地方叫什麼湖？" },
+      { "speaker": "如玉:", "speech": "你說的是日月潭吧！在台灣中部，離台中不遠。那裡不錯，有山有水，還有原住民的文化。" },
+      { "speaker": "馬丁:", "speech": "我也聽說台中的夜市有各種小吃，比台北多。" },
+      { "speaker": "美玲:", "speech": "對，上個月我本來計畫去台中玩一趟，後來因為颱風就沒去。" },
+      { "speaker": "如玉:", "speech": "好可惜，台中很有意思。" },
+      { "speaker": "美玲:", "speech": "沒關係，以後一定還有機會。" },
+      { "speaker": "馬丁:", "speech": "聽了你們的建議，我打算先去墾丁，然後再到台中去玩。" },
+      { "speaker": "如玉:", "speech": "夏天去玩的人很多，去墾丁一定要先訂好旅館，才不會找不到地方住。" },
+      { "speaker": "馬丁:", "speech": "還要注意什麼呢？" },
+      { "speaker": "美玲:", "speech": "我上一次去的時候，把錢包和衣服放在沙灘上，沒想到錢包不見了，大概被偷了。" },
+      { "speaker": "如玉:", "speech": "雖然台灣很安全，但是還是要小心一點啊！" },
+      { "speaker": "美玲:", "speech": "除了這件事，墾丁真的很值得去。" }
+    ],
+    "backLines": [
+      { "speaker": "馬丁:", "speech": "我來台灣以後，沒離開過台北，所以想到其他地方去看看。", "pinyin": "Wǒ lái Táiwān yǐhòu, méi líkāi guò Táiběi, suǒyǐ xiǎng dào qítā dìfāng qù kànkan.", "meaning": "Tôi đến Đài Loan đến nay chưa từng rời khỏi Đài Bắc, nên muốn đi những nơi khác xem thử." },
+      { "speaker": "如玉:", "speech": "假期快到了，你可以計畫一下啊！", "pinyin": "Jiàqí kuài dào le, nǐ kěyǐ jìhuà yīxià a!", "meaning": "Kỳ nghỉ sắp đến rồi, bạn có thể lên kế hoạch một chút đi!" },
+      { "speaker": "馬丁:", "speech": "你們去過很多地方，可不可以告訴我，哪裡一定要去看看呢？", "pinyin": "Nǐmen qù guò hěnduō dìfāng, kě bù kěyǐ gàosu wǒ, nǎlǐ yīdìng yào qù kànkan ne?", "meaning": "Các bạn đã đi qua rất nhiều nơi, có thể nói cho tôi biết, nơi nào nhất định phải đến xem không?" },
+      { "speaker": "美玲:", "speech": "如果你喜歡海邊和游泳，可以到墾丁去，那裡有各種水上活動。", "pinyin": "Rúguǒ nǐ xǐhuān hǎibiān hàn yóuyǒng, kěyǐ dào Kěndīng qù, nàlǐ yǒu gèzhǒng shuǐshàng huódòng.", "meaning": "Nếu bạn thích bờ biển và bơi lội, có thể đến Kenting , ở đó có đủ loại hoạt động dưới nước." },
+      { "speaker": "如玉:", "speech": "上次我朋友來，去綠島玩了三天，她說風景很美，而且海邊有個溫泉，非常特別。", "pinyin": "Shàng cì wǒ péngyǒu lái, qù Lǜdǎo wán le sān tiān, tā shuō fēngjǐng hěn měi, érqiě hǎibiān yǒu ge wēnquán, fēicháng tèbié.", "meaning": "Lần trước bạn tôi đến, đi đảo Lục chơi ba ngày, cô ấy nói phong cảnh rất đẹp, hơn nữa bờ biển có một suối nước nóng, vô cùng đặc biệt." },
+      { "speaker": "美玲:", "speech": "綠島我去過兩次。如果時間夠，我建議你去看看。", "pinyin": "Lǜdǎo wǒ qù guò liǎng cì. Rúguǒ shíjiān gòu, wǒ jiànyì nǐ qù kànkan.", "meaning": "Đảo Lục tôi đã đi qua hai lần. Nếu đủ thời gian, tôi đề nghị bạn đi xem thử." },
+      { "speaker": "如玉:", "speech": "夏天去綠島的人很多，船票常常買不到，你可以考慮去墾丁，交通比較方便。", "pinyin": "Xiàtiān qù Lǜdǎo de rén hěnduō, chuánpiào chángcháng mǎi bù dào, nǐ kěyǐ kǎolǜ qù Kěndīng, jiāotōng bǐjiào fāngbiàn.", "meaning": "Mùa hè người đi đảo Lục rất nhiều, vé tàu thường không mua được, bạn có thể suy nghĩ đến Kenting , giao thông tương đối thuận tiện." },
+      { "speaker": "美玲:", "speech": "墾丁也不錯。你回來的時候，可以順便去台中玩，台中附近也有很多有名的風景區。", "pinyin": "Kěndīng yě bùcuò. Nǐ huílái de shíhòu, kěyǐ shùnbiàn qù Táizhōng wán, Táizhōng fùjìn yě yǒu hěnduō yǒumíng de fēngjǐngqū.", "meaning": "Kenting  cũng không tệ. Lúc bạn về, có thể tiện thể đến Đài Trung chơi, gần Đài Trung cũng có rất nhiều khu phong cảnh nổi tiếng." },
+      { "speaker": "馬丁:", "speech": "噢！我聽說有個地方叫什麼湖？", "pinyin": "Ō! Wǒ tīngshuō yǒu ge dìfāng jiào shénme hú?", "meaning": "Ồ! Tôi nghe nói có một nơi gọi là hồ gì ấy nhỉ?" },
+      { "speaker": "如玉:", "speech": "你說的是日月潭吧！在台灣中部，離台中不遠。那裡不錯，有山有水，還有原住民的文化。", "pinyin": "Nǐ shuō de shì Rìyuètán ba! Zài Táiwān zhōngbù, lí Táizhōng bù yuǎn. Nàlǐ bùcuò, yǒu shān yǒu shuǐ, hái yǒu yuánzhùmín de wénhuà.", "meaning": "Bạn nói là đầm Nhật Nguyệt phải không! Ở miền Trung Đài Loan, cách Đài Trung không xa. Ở đó không tệ, có núi có nước, còn có văn hóa của người nguyên trú." },
+      { "speaker": "馬丁:", "speech": "我也聽說台中的夜市有各種小吃，比台北多。", "pinyin": "Wǒ yě tīngshuō Táizhōng de yèshì yǒu gèzhǒng xiǎochī, bǐ Táiběi duō.", "meaning": "Tôi cũng nghe nói chợ đêm ở Đài Trung có đủ loại món ăn vặt, nhiều hơn Đài Bắc." },
+      { "speaker": "美玲:", "speech": "對，上個月我本來計畫去台中玩一趟，後來因為颱風就沒去。", "pinyin": "Duì, shàng ge yuè wǒ běnlái jìhuà qù Táizhōng wán yī tàng, hòulái yīnwèi táifēng jiù méi qù.", "meaning": "Đúng vậy, tháng trước tôi vốn dĩ định đi Đài Trung chơi một chuyến, sau đó vì bão nên không đi." },
+      { "speaker": "如玉:", "speech": "好可惜，台中很有意思。", "pinyin": "Hǎo kěxí, Táizhōng hěn yǒu yìsi.", "meaning": "Tiếc thật, Đài Trung rất thú vị." },
+      { "speaker": "美玲:", "speech": "沒關係，以後一定還有機會。", "pinyin": "Méi guānxi, yǐhòu yīdìng hái yǒu jīhuì.", "meaning": "Không sao, sau này nhất định còn có cơ hội." },
+      { "speaker": "馬丁:", "speech": "聽了你們的建議，我打算先去墾丁，然後再到台中去玩。", "pinyin": "Tīng le nǐmen de jiànyì, wǒ dǎsuàn xiān qù Kěndīng, ránhòu zài dào Táizhōng qù wán.", "meaning": "Nghe lời đề nghị của các bạn, tôi dự định đi Kenting  trước, sau đó lại đến Đài Trung chơi." },
+      { "speaker": "如玉:", "speech": "夏天去玩的人很多，去墾丁一定要先訂好旅館，才不會找不到地方住。", "pinyin": "Xiàtiān qù wán de rén hěnduō, qù Kěndīng yīdìng yào xiān dìng hǎo lǚguǎn, cái bù huì zhǎo bù dào dìfāng zhù.", "meaning": "Mùa hè người đi chơi rất nhiều, đi Kenting  nhất định phải đặt trước khách sạn, mới không bị không tìm được chỗ ở." },
+      { "speaker": "馬丁:", "speech": "還要注意什麼呢？", "pinyin": "Hái yào zhùyì shénme ne?", "meaning": "Còn phải chú ý gì nữa không?" },
+      { "speaker": "美玲:", "speech": "我上一次去的時候，把錢包和衣服放在沙灘上，沒想到錢包不見了，大概被偷了。", "pinyin": "Wǒ shàng yī cì qù de shíhòu, bǎ qiánbāo hàn yīfu fàng zài shātān shàng, méi xiǎngdào qiánbāo bùjiàn le, dàgài bèi tōu le.", "meaning": "Lần trước tôi đi, để ví tiền và quần áo trên bãi biển, không ngờ ví tiền không thấy đâu, chắc là bị trộm rồi." },
+      { "speaker": "如玉:", "speech": "雖然台灣很安全，但是還是要小心一點啊！", "pinyin": "Suīrán Táiwān hěn ānquán, dànshì háishì yào xiǎoxīn yīdiǎn a!", "meaning": "Tuy Đài Loan rất an toàn, nhưng vẫn phải cẩn thận một chút nhé!" },
+      { "speaker": "美玲:", "speech": "除了這件事，墾丁真的很值得去。", "pinyin": "Chúle zhè jiàn shì, Kěndīng zhēn de hěn zhíde qù.", "meaning": "Ngoài chuyện này ra, Kenting  thật sự rất đáng đi." }
+    ]
+  },
+  {
+    "frontContext": "BÀI KHÓA 2: Chuyến đi của Martin",
+    "frontLines": [
+      { "speaker": "旁白:", "speech": "馬丁利用學期假到台灣中南部去玩了一趟。" },
+      { "speaker": "旁白:", "speech": "他先到南部的墾丁去住了三天，然後又到台中玩了兩天，玩得開心極了。" },
+      { "speaker": "旁白:", "speech": "去旅行以前，馬丁把網路上的各種資料都看了一遍。" },
+      { "speaker": "旁白:", "speech": "因為夏天觀光客多，很難訂到房間，他就先訂了一家在網路上很多人都說不錯的民宿。" },
+      { "speaker": "旁白:", "speech": "沒想到民宿就在海邊，風景比網站上的照片更漂亮，他覺得自己的運氣太好了。" },
+      { "speaker": "旁白:", "speech": "馬丁一到墾丁，就租了摩托車到處逛逛。" },
+      { "speaker": "旁白:", "speech": "墾丁除了漂亮的海邊，還有很多熱帶植物。" },
+      { "speaker": "旁白:", "speech": "他第一天就把所有的地方都逛了一遍。" },
+      { "speaker": "旁白:", "speech": "第二天白天，馬丁去海邊游泳，游累了，就躺在沙灘上曬太陽。" },
+      { "speaker": "旁白:", "speech": "因為看見很多人在騎水上摩托車，他也試了試。" },
+      { "speaker": "旁白:", "speech": "黃昏，馬丁逛到墾丁最熱鬧的那條街，看見賣各國食物的餐廳，他選了一家走進去。" },
+      { "speaker": "旁白:", "speech": "在餐廳裡，馬丁聽著音樂、喝著啤酒，跟別的觀光客聊聊天，他愛上了這種輕鬆又浪漫的氣氛，好像回到了自己的家鄉。" },
+      { "speaker": "旁白:", "speech": "馬丁覺得這一趟旅行真是太值得了。" }
+    ],
+    "backLines": [
+      { "speaker": "旁白:", "speech": "馬丁利用學期假到台灣中南部去玩了一趟。", "pinyin": "Mǎdīng lìyòng xuéqí  jià dào Táiwān zhōngnánbù qù wán le yī tàng.", "meaning": "Martin nhân kỳ nghỉ học đến miền Trung Nam Đài Loan chơi một chuyến." },
+      { "speaker": "旁白:", "speech": "他先到南部的墾丁去住了三天，然後又到台中玩了兩天，玩得開心極了。", "pinyin": "Tā xiān dào nánbù de Kěndīng qù zhù le sān tiān, ránhòu yòu dào Táizhōng wán le liǎng tiān, wán de kāixīn jí le.", "meaning": "Anh ấy đến Kenting  ở miền Nam ở ba ngày trước, sau đó lại đến Đài Trung chơi hai ngày, chơi vui cực kỳ." },
+      { "speaker": "旁白:", "speech": "去旅行以前，馬丁把網路上的各種資料都看了一遍。", "pinyin": "Qù lǚxíng yǐqián, Mǎdīng bǎ wǎnglù shàng de gèzhǒng zīliào dōu kàn le yī biàn.", "meaning": "Trước khi đi du lịch, Martin đã xem qua một lượt các loại tư liệu trên mạng." },
+      { "speaker": "旁白:", "speech": "因為夏天觀光客多，很難訂到房間，他就先訂了一家在網路上很多人都說不錯的民宿。", "pinyin": "Yīnwèi xiàtiān guānguāngkè duō, hěn nán dìng dào fángjiān, tā jiù xiān dìng le yī jiā zài wǎnglù shàng hěnduō rén dōu shuō bùcuò de mínsù.", "meaning": "Vì mùa hè khách du lịch nhiều, rất khó đặt phòng, anh ấy liền đặt trước một nhà nghỉ homestay mà nhiều người trên mạng nói không tệ." },
+      { "speaker": "旁白:", "speech": "沒想到民宿就在海邊，風景比網站上的照片更漂亮，他覺得自己的運氣太好了。", "pinyin": "Méi xiǎngdào mínsù jiù zài hǎibiān, fēngjǐng bǐ wǎngzhàn shàng de zhàopiàn gèng piàoliang, tā juéde zìjǐ de yùnqì tài hǎo le.", "meaning": "Không ngờ nhà nghỉ homestay lại ở ngay bờ biển, phong cảnh còn đẹp hơn ảnh trên trang web, anh ấy cảm thấy vận may của mình thật tốt." },
+      { "speaker": "旁白:", "speech": "馬丁一到墾丁，就租了摩托車到處逛逛。", "pinyin": "Mǎdīng yī dào Kěndīng, jiù zū le mótuōchē dàochù guàngguang.", "meaning": "Martin vừa đến Kenting , liền thuê xe máy đi dạo khắp nơi." },
+      { "speaker": "旁白:", "speech": "墾丁除了漂亮的海邊，還有很多熱帶植物。", "pinyin": "Kěndīng chúle piàoliang de hǎibiān, hái yǒu hěnduō rèdài zhíwù.", "meaning": "Kenting  ngoài bờ biển đẹp ra, còn có rất nhiều thực vật nhiệt đới." },
+      { "speaker": "旁白:", "speech": "他第一天就把所有的地方都逛了一遍。", "pinyin": "Tā dì yī tiān jiù bǎ suǒyǒu de dìfāng dōu guàng le yī biàn.", "meaning": "Ngày đầu tiên anh ấy đã đi dạo hết tất cả các nơi." },
+      { "speaker": "旁白:", "speech": "第二天白天，馬丁去海邊游泳，游累了，就躺在沙灘上曬太陽。", "pinyin": "Dì èr tiān báitiān, Mǎdīng qù hǎibiān yóuyǒng, yóu lèi le, jiù tǎng zài shātān shàng shài tàiyáng.", "meaning": "Ban ngày ngày thứ hai, Martin ra biển bơi, bơi mệt rồi, liền nằm trên bãi biển phơi nắng." },
+      { "speaker": "旁白:", "speech": "因為看見很多人在騎水上摩托車，他也試了試。", "pinyin": "Yīnwèi kànjiàn hěnduō rén zài qí shuǐshàng mótuōchē, tā yě shì le shì.", "meaning": "Vì thấy nhiều người đang lái mô tô nước, anh ấy cũng thử một chút." },
+      { "speaker": "旁白:", "speech": "黃昏，馬丁逛到墾丁最熱鬧的那條街，看見賣各國食物的餐廳，他選了一家走進去。", "pinyin": "Huánghūn, Mǎdīng guàng dào Kěndīng zuì rènao de nà tiáo jiē, kànjiàn mài gè guó shíwù de cāntīng, tā xuǎn le yī jiā zǒu jìnqù.", "meaning": "Hoàng hôn, Martin đi dạo đến con phố sầm uất nhất Kenting , thấy nhà hàng bán đồ ăn các nước, anh ấy chọn một nhà bước vào." },
+      { "speaker": "旁白:", "speech": "在餐廳裡，馬丁聽著音樂、喝著啤酒，跟別的觀光客聊聊天，他愛上了這種輕鬆又浪漫的氣氛，好像回到了自己的家鄉。", "pinyin": "Zài cāntīng lǐ, Mǎdīng tīng zhe yīnyuè, hē zhe píjiǔ, gēn biéde guānguāngkè liáoliao tiān, tā ài shàng le zhè zhǒng qíngsōng yòu làngmàn de qìfēn, hǎoxiàng huídào le zìjǐ de jiāxiāng.", "meaning": "Trong nhà hàng, Martin nghe nhạc, uống bia, trò chuyện với những du khách khác, anh ấy đã yêu bầu không khí nhẹ nhàng lại lãng mạn này, như thể đã trở về quê hương của mình." },
+      { "speaker": "旁白:", "speech": "馬丁覺得這一趟旅行真是太值得了。", "pinyin": "Mǎdīng juéde zhè yī tàng lǚxíng zhēn shì tài zhíde le.", "meaning": "Martin cảm thấy chuyến du lịch này thật sự quá đáng giá." }
+    ]
+  }
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function render(){
+  const c = cards[index];
+  
+  let frontHtml = `<div class="context-title">${c.frontContext}</div><table class="dialogue-table">`;
+  c.frontLines.forEach(line => {
+    frontHtml += `
+      <tr>
+        <td class="speaker-col-front">${line.speaker}</td>
+        <td class="speech-col">${line.speech}</td>
+      </tr>`;
+  });
+  frontHtml += `</table>`;
+  document.getElementById('frontContent').innerHTML = frontHtml;
+
+  let backHtml = `<div class="context-title">${c.frontContext}</div><table class="dialogue-table">`;
+  c.backLines.forEach(line => {
+    backHtml += `
+      <tr>
+        <td class="speaker-col">${line.speaker}</td>
+        <td class="speech-col-back">
+          ${line.speech}
+          <div class="pinyin-block">${line.pinyin}</div>
+          <div class="meaning-text">${line.meaning}</div>
+        </td>
+      </tr>`;
+  });
+  backHtml += `</table>`;
+  document.getElementById('backContent').innerHTML = backHtml;
+
+  document.getElementById('progress').textContent = `Thẻ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+function shuffleCards(){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  index=0; flipped=false; render();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){
+    e.preventDefault();
+    flipCard();
+  }
+});
+
+render();
+</script>
+</body>
+</html>

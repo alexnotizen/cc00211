@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BÀI 11 – TỪ MỚI</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0; min-height:100vh; font-family:Arial,"Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef4ff,#f9fbff);
+  display:flex; justify-content:center; color:#202124;
+}
+.app{width:min(720px,94vw); padding:28px 0 36px}
+h1{text-align:center;margin:0 0 8px;font-size:28px}
+.subtitle{text-align:center;color:#666;margin-bottom:18px}
+.progress{text-align:center;font-size:15px;color:#666;margin-bottom:14px}
+.card-wrap{perspective:1200px; cursor:pointer}
+.card{
+  width:100%; height:493px; position:relative; transform-style:preserve-3d;
+  transition:transform .55s ease;
+}
+.card.flipped{transform:rotateY(180deg)}
+.face{
+  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border-radius:24px; background:white; box-shadow:0 12px 35px rgba(30,60,100,.15);
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  padding:30px; border:1px solid #e6eaf0; text-align:center;
+}
+.zh{
+  color: #e53e3e;
+  font-weight: bold;
+}
+.front .han{font-size:144px; line-height: 1.2;}
+.front .hint{margin-top:28px;color:#999;font-size:28px}
+
+.back{transform:rotateY(180deg); justify-content:flex-start; padding-top:20px; overflow-y:auto;}
+.back .han{font-size:94px; margin-bottom:4px; line-height: 1.2;}
+.pinyin{font-size:58px;font-weight:700;color:#2b6cb0;margin-bottom:4px}
+.pos{font-size:34px;font-style:italic;color:#718096;margin-bottom:6px}
+.meaning{font-size:41px;color:#2d3748;font-weight:500;margin-bottom:10px}
+.note{font-size:29px;color:#4a5568;background:#f7fafc;padding:10px 14px;border-radius:12px;border-left:4px solid #cbd5e0;max-width:90%;margin:0 auto;line-height:1.4;text-align:left;}
+.note i{font-style:italic;}
+
+.controls{display:flex;gap:12px;justify-content:center;margin-top:22px}
+button{
+  border:0;border-radius:14px;padding:13px 20px;font-size:16px;
+  cursor:pointer;background:#e9eef7;color:#233044;
+}
+button.primary{background:#2563eb;color:white}
+button:hover{filter:brightness(.97)}
+.extra{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.shuffle{background:#e9f8ef}
+@media(max-width:520px){
+ .app{padding-top:20px}.card{height:442px}
+ .front .han{font-size:100px}
+ .front .hint{font-size:22px}
+ .back .han{font-size:72px}
+ .pinyin{font-size:46px}
+ .pos{font-size:29px}
+ .meaning{font-size:34px}
+ .note{font-size:23px; padding:8px 10px;}
+ .controls button{padding:12px 14px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🇨🇳 BÀI 11 – TỪ MỚI</h1>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="card-wrap" id="cardWrap" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="face front">
+        <div class="han zh" id="frontHan"></div>
+      </div>
+      <div class="face back">
+        <div class="han zh" id="backHan"></div>
+        <div class="pinyin" id="pinyin"></div>
+        <div class="pos" id="pos"></div>
+        <div class="meaning" id="meaning"></div>
+        <div class="note" id="note" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button onclick="event.stopPropagation();prevCard()">← Trước</button>
+    <button class="primary" onclick="event.stopPropagation();flipCard()">Lật thẻ</button>
+    <button onclick="event.stopPropagation();nextCard()">Tiếp →</button>
+  </div>
+  <div class="extra">
+    <button class="shuffle" onclick="event.stopPropagation();shuffleCards()">🔀 Trộn từ</button>
+  </div>
+</div>
+
+<script>
+const originalCards = [
+  { "han": "其他", "pinyin": "qítā", "pos": "đại từ", "meaning": "khác, cái khác, những cái còn lại", "note": "" },
+  { "han": "假期", "pinyin": "jiàqí", "pos": "danh từ", "meaning": "kỳ nghỉ, lễ hội", "note": "" },
+  { "han": "溫泉", "pinyin": "wēnquán", "pos": "danh từ", "meaning": "suối nước nóng", "note": "" },
+  { "han": "建議", "pinyin": "jiànyì", "pos": "động từ", "meaning": "đề nghị, khuyến nghị", "note": "" },
+  { "han": "票", "pinyin": "piào", "pos": "danh từ", "meaning": "vé", "note": "" },
+  { "han": "考慮", "pinyin": "kǎolǜ", "pos": "động từ", "meaning": "cân nhắc, xem xét", "note": "" },
+  { "han": "順便", "pinyin": "shùnbiàn", "pos": "phó từ", "meaning": "tiện thể, nhân tiện", "note": "" },
+  { "han": "湖", "pinyin": "hú", "pos": "danh từ", "meaning": "hồ", "note": "" },
+  { "han": "原住民", "pinyin": "yuánzhùmín", "pos": "danh từ", "meaning": "người bản địa, thổ dân", "note": "" },
+  { "han": "趟", "pinyin": "tàng", "pos": "lượng từ", "meaning": "chuyến", "note": "đi" },
+  { "han": "後來", "pinyin": "hòulái", "pos": "phó từ", "meaning": "sau đó, về sau", "note": "" },
+  { "han": "注意", "pinyin": "zhùyì", "pos": "động từ", "meaning": "chú ý", "note": "" },
+  { "han": "沙灘", "pinyin": "shātān", "pos": "danh từ", "meaning": "bãi biển, bãi cát", "note": "" },
+  { "han": "錢包", "pinyin": "qiánbāo", "pos": "danh từ", "meaning": "ví tiền", "note": "" },
+  { "han": "不見", "pinyin": "bújiàn", "pos": "động từ", "meaning": "mất, biến mất", "note": "" },
+  { "han": "被", "pinyin": "bèi", "pos": "giới từ", "meaning": "bị", "note": "dùng trong câu bị động" },
+  { "han": "偷", "pinyin": "tōu", "pos": "động từ", "meaning": "ăn trộm, đánh cắp", "note": "" },
+  { "han": "安全", "pinyin": "ānquán", "pos": "tính từ", "meaning": "an toàn", "note": "" },
+  { "han": "值得", "pinyin": "zhíde", "pos": "tính từ", "meaning": "đáng, xứng đáng", "note": "" },
+  { "han": "墾丁", "pinyin": "Kěndīng", "pos": "danh từ riêng", "meaning": "Kenting", "note": "một khu vực ở phía nam Đài Loan" },
+  { "han": "台中", "pinyin": "Táizhōng", "pos": "danh từ riêng", "meaning": "Đài Trung", "note": "thành phố ở trung tâm Đài Loan" },
+  { "han": "日月潭", "pinyin": "Rìyuè Tán", "pos": "danh từ riêng", "meaning": "Đầm Nhật Nguyệt", "note": "" },
+  { "han": "水上活動", "pinyin": "shuǐshàng huódòng", "pos": "danh từ", "meaning": "hoạt động dưới nước", "note": "" },
+  { "han": "風景區", "pinyin": "fēngjǐngqū", "pos": "danh từ", "meaning": "khu phong cảnh, danh lam thắng cảnh", "note": "" },
+  { "han": "又", "pinyin": "yòu", "pos": "phó từ", "meaning": "lại, nữa", "note": "" },
+  { "han": "遍", "pinyin": "biàn", "pos": "lượng từ", "meaning": "lượt, lần", "note": "từ đầu đến cuối" },
+  { "han": "民宿", "pinyin": "mínsù", "pos": "danh từ", "meaning": "nhà nghỉ homestay, B&B", "note": "" },
+  { "han": "運氣", "pinyin": "yùnqì", "pos": "danh từ", "meaning": "vận may, luck", "note": "" },
+  { "han": "摩托車", "pinyin": "mótuōchē", "pos": "danh từ", "meaning": "xe máy", "note": "" },
+  { "han": "熱帶", "pinyin": "rèdài", "pos": "danh từ", "meaning": "vùng nhiệt đới", "note": "" },
+  { "han": "植物", "pinyin": "zhíwù", "pos": "danh từ", "meaning": "thực vật, cây cối", "note": "" },
+  { "han": "所有", "pinyin": "suǒyǒu", "pos": "tính từ", "meaning": "tất cả, mọi", "note": "" },
+  { "han": "白天", "pinyin": "báitiān", "pos": "danh từ", "meaning": "ban ngày", "note": "" },
+  { "han": "躺", "pinyin": "tǎng", "pos": "động từ", "meaning": "nằm", "note": "" },
+  { "han": "黃昏", "pinyin": "huánghūn", "pos": "danh từ", "meaning": "hoàng hôn", "note": "" },
+  { "han": "條", "pinyin": "tiáo", "pos": "lượng từ", "meaning": "con, cái, sợi", "note": "dùng cho đường phố, sông..." },
+  { "han": "街", "pinyin": "jiē", "pos": "danh từ", "meaning": "đường phố", "note": "" },
+  { "han": "啤酒", "pinyin": "píjiǔ", "pos": "danh từ", "meaning": "bia", "note": "" },
+  { "han": "上", "pinyin": "shàng", "pos": "trợ từ", "meaning": "lên, vào", "note": "chỉ sự tiếp xúc" },
+  { "han": "浪漫", "pinyin": "làngmàn", "pos": "tính từ", "meaning": "lãng mạn", "note": "" },
+  { "han": "家鄉", "pinyin": "jiāxiāng", "pos": "danh từ", "meaning": "quê hương", "note": "" },
+  { "han": "觀光客", "pinyin": "guānguāngkè", "pos": "danh từ", "meaning": "khách du lịch", "note": "" },
+  { "han": "曬太陽", "pinyin": "shài tàiyáng", "pos": "động từ", "meaning": "tắm nắng", "note": "" },
+  { "han": "水上摩托車", "pinyin": "shuǐshàng mótuōchē", "pos": "danh từ", "meaning": "mô tô nước, jet ski", "note": "" },
+  { "han": "愛上", "pinyin": "àishàng", "pos": "động từ", "meaning": "yêu, phải lòng", "note": "" }
+];
+
+let cards = [...originalCards];
+let index = 0;
+let flipped = false;
+
+function render(){
+  const c = cards[index];
+  document.getElementById('frontHan').textContent = c.han;
+  document.getElementById('backHan').textContent = c.han;
+  document.getElementById('pinyin').textContent = c.pinyin;
+  document.getElementById('pos').textContent = c.pos;
+  document.getElementById('meaning').innerHTML = c.meaning;
+  
+  const noteEl = document.getElementById('note');
+  if(c.note && c.note.trim() !== ""){
+    noteEl.innerHTML = c.note;
+    noteEl.style.display = "block";
+  } else {
+    noteEl.style.display = "none";
+  }
+
+  document.getElementById('progress').textContent = `Từ ${index+1} / ${cards.length}`;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function flipCard(){
+  flipped = !flipped;
+  document.getElementById('card').classList.toggle('flipped', flipped);
+}
+
+function nextCard(){
+  index = (index + 1) % cards.length;
+  flipped = false; render();
+}
+
+function prevCard(){
+  index = (index - 1 + cards.length) % cards.length;
+  flipped = false; render();
+}
+
+function shuffleCards(){
+  for(let i=cards.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [cards[i],cards[j]]=[cards[j],cards[i]];
+  }
+  index=0; flipped=false; render();
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight') nextCard();
+  else if(e.key==='ArrowLeft') prevCard();
+  else if(e.key===' ' || e.key==='Enter'){
+    e.preventDefault();
+    flipCard();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
